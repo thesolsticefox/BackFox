@@ -536,7 +536,7 @@ dependencies = [
 
 [[package]]
 name = "backfox-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "backfox-core",
  "chrono",
@@ -547,13 +547,14 @@ dependencies = [
  "smol",
  "tracing",
  "tracing-subscriber",
+ "url",
  "uuid",
  "winresource",
 ]
 
 [[package]]
 name = "backfox-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blake3",

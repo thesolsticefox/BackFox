@@ -334,19 +334,23 @@ fn render_inspector(app: &BackFoxApp, repo: &Repository, cx: &mut Context<BackFo
         Some(s) => format!("{} (custom)", s.label()),
         None => format!("{} (global)", app.config.schedule.default_interval.label()),
     };
-    let gitlab_target = repo.gitlab_project_path.clone().unwrap_or_else(|| {
-        format!(
-            "{}/{}",
-            app.config.gitlab.namespace.trim_matches('/'),
-            repo.gitlab_slug()
-        )
+    let mirrored_gitlab_path = if repo.is_mirrored_to_gitlab() {
+        repo.gitlab_project_path.clone()
+    } else {
+        None
+    };
+    let gitlab_web_url = mirrored_gitlab_path.as_deref().and_then(|path| {
+        app.config
+            .gitlab
+            .normalized_base_url()
+            .map(|base| format!("{base}/{}", path.trim_start_matches('/')))
     });
-    let gitlab_web_url = app
-        .config
-        .gitlab
-        .normalized_base_url()
-        .map(|base| format!("{base}/{}", gitlab_target.trim_start_matches('/')));
+    let remote_web_url = repo
+        .source_remote_url
+        .as_deref()
+        .and_then(remote_url_to_web_url);
     let has_local_tree = !repo.local_path.as_os_str().is_empty();
+    let local_path_for_open = repo.local_path.clone();
 
     glass_card()
         .p(px(20.))
@@ -574,24 +578,83 @@ fn render_inspector(app: &BackFoxApp, repo: &Repository, cx: &mut Context<BackFo
                         .text_color(Theme::text_muted())
                         .child("Details"),
                 )
-                .child(metadata_row(
-                    "Remote",
-                    repo.source_remote_url
-                        .clone()
-                        .unwrap_or_else(|| "Local only".to_string()),
-                    false,
-                ))
-                .child(metadata_row(
-                    "Path",
-                    if has_local_tree {
-                        repo.local_path.display().to_string()
-                    } else {
-                        "Mirror cache".to_string()
-                    },
-                    true,
-                ))
-                .child(match gitlab_web_url {
-                    Some(url) => div()
+                .child(match (repo.source_remote_url.clone(), remote_web_url) {
+                    (Some(display_remote), Some(web_url)) => div()
+                        .w_full()
+                        .py(px(8.))
+                        .border_b_1()
+                        .border_color(Theme::border_subtle())
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(12.))
+                        .child(
+                            div()
+                                .flex_shrink_0()
+                                .text_size(px(12.))
+                                .text_color(Theme::text_muted())
+                                .child("Remote"),
+                        )
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("link-remote-{repo_id}")))
+                                .min_w_0()
+                                .cursor_pointer()
+                                .text_size(px(12.))
+                                .text_color(Theme::sky())
+                                .hover(|s| s.text_color(Theme::text_primary()))
+                                .truncate()
+                                .on_click(move |_, _, cx| {
+                                    cx.open_url(&web_url);
+                                })
+                                .child(format!("{display_remote} ↗")),
+                        )
+                        .into_any_element(),
+                    (Some(display_remote), None) => {
+                        metadata_row("Remote", display_remote, false).into_any_element()
+                    }
+                    (None, _) => {
+                        metadata_row("Remote", "Local only".to_string(), false).into_any_element()
+                    }
+                })
+                .child(if has_local_tree {
+                    let path_label = local_path_for_open.display().to_string();
+                    div()
+                        .w_full()
+                        .py(px(8.))
+                        .border_b_1()
+                        .border_color(Theme::border_subtle())
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(12.))
+                        .child(
+                            div()
+                                .flex_shrink_0()
+                                .text_size(px(12.))
+                                .text_color(Theme::text_muted())
+                                .child("Path"),
+                        )
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("link-path-{repo_id}")))
+                                .min_w_0()
+                                .cursor_pointer()
+                                .text_size(px(12.))
+                                .text_color(Theme::sky())
+                                .hover(|s| s.text_color(Theme::text_primary()))
+                                .truncate()
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.open_folder(&local_path_for_open, false, cx);
+                                }))
+                                .child(format!("{path_label} ↗")),
+                        )
+                        .into_any_element()
+                } else {
+                    metadata_row("Path", "Mirror cache".to_string(), true).into_any_element()
+                })
+                .child(match (mirrored_gitlab_path, gitlab_web_url) {
+                    (Some(gitlab_target), Some(url)) => div()
                         .w_full()
                         .py(px(8.))
                         .border_b_1()
@@ -619,7 +682,10 @@ fn render_inspector(app: &BackFoxApp, repo: &Repository, cx: &mut Context<BackFo
                                 .child(format!("{gitlab_target} ↗")),
                         )
                         .into_any_element(),
-                    None => metadata_row("GitLab", gitlab_target, true).into_any_element(),
+                    (Some(gitlab_target), None) => {
+                        metadata_row("GitLab", gitlab_target, true).into_any_element()
+                    }
+                    (None, _) => metadata_row("GitLab", String::new(), true).into_any_element(),
                 })
                 .child(metadata_row(
                     "Refs",
@@ -1042,4 +1108,45 @@ fn render_empty_state(app: &BackFoxApp, cx: &mut Context<BackFoxApp>) -> Div {
                         ),
                 ),
         )
+}
+
+/// Convert a Git remote URL (`https://`, `http://`, `git@host:org/repo.git`, or `ssh://`)
+/// into a clean clickable browser URL.
+fn remote_url_to_web_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim().trim_end_matches('/');
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
+        let mut parsed = url::Url::parse(trimmed).ok()?;
+        let _ = parsed.set_username("");
+        let _ = parsed.set_password(None);
+        let cleaned = parsed.to_string();
+        return Some(cleaned.trim_end_matches(".git").to_string());
+    }
+
+    if let Some(rest) = trimmed.strip_prefix("ssh://") {
+        let host_and_path = rest.rsplit_once('@').map(|(_, h)| h).unwrap_or(rest);
+        let (host_port, path) = host_and_path.split_once('/')?;
+        let host = host_port.split(':').next().unwrap_or(host_port);
+        let path = path.trim_end_matches(".git").trim_start_matches('/');
+        if !host.is_empty() && !path.is_empty() {
+            return Some(format!("https://{host}/{path}"));
+        }
+        return None;
+    }
+
+    // SCP-like SSH syntax: git@github.com:owner/repo.git
+    if let Some((left, path)) = trimmed.split_once(':')
+        && !left.contains('/')
+    {
+        let host = left.rsplit_once('@').map(|(_, h)| h).unwrap_or(left);
+        let path = path.trim_end_matches(".git").trim_start_matches('/');
+        if !host.is_empty() && !path.is_empty() {
+            return Some(format!("https://{host}/{path}"));
+        }
+    }
+
+    None
 }

@@ -319,7 +319,7 @@ pub fn progress_bar(progress: f32, color: Rgba) -> Div {
 /// Four-tile concrete status summary showing GitLab mirror, ref verification,
 /// local archive, and security scan state at a glance.
 pub fn backup_status_strip(repo: &Repository) -> Div {
-    let gitlab_tile = match repo.last_backup_at {
+    let gitlab_tile = match repo.gitlab_mirror_timestamp() {
         Some(ts) => status_tile(
             "GitLab Mirror",
             "Mirrored",

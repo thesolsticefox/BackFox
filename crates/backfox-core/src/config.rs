@@ -157,7 +157,8 @@ pub struct SecurityConfig {
     #[serde(default = "default_true")]
     pub enable_scanrepo: bool,
     pub enable_local_heuristics: bool,
-    /// Explicit consent required before outbound lookups (Trivy DB updates & ScanRepo).
+    /// Allow outbound lookups (Trivy DB updates & private `--no-publish` ScanRepo checks).
+    #[serde(default = "default_true")]
     pub allow_network_queries: bool,
     /// BackFox never uploads local repository source code to third parties.
     pub allow_source_upload: bool,
@@ -171,7 +172,7 @@ impl Default for SecurityConfig {
             enable_trivy: true,
             enable_scanrepo: true,
             enable_local_heuristics: true,
-            allow_network_queries: false,
+            allow_network_queries: true,
             allow_source_upload: false,
             scan_after_backup: false,
         }

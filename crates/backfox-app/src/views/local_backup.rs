@@ -102,6 +102,12 @@ pub fn render(app: &BackFoxApp, cx: &mut Context<BackFoxApp>) -> gpui::AnyElemen
                                                     this.save_local_destination(cx);
                                                 }),
                                             ),
+                                        )
+                                        .child(
+                                            secondary_button("open-local-dest", "Open Folder")
+                                                .on_click(cx.listener(|this, _, _, cx| {
+                                                    this.open_local_backup_folder(cx);
+                                                })),
                                         ),
                                 ),
                         )

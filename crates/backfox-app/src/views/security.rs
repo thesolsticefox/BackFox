@@ -381,8 +381,9 @@ pub fn render(app: &BackFoxApp, cx: &mut Context<BackFoxApp>) -> gpui::AnyElemen
                                 })),
                         ),
                 )
-                // Per-repository scan reports (shows exact files scanned, timing, verdict, and per-scanner status)
-                .child(
+                // Collapsible per-repository scan reports
+                .child({
+                    let results_expanded = app.security_results_expanded;
                     glass_card()
                         .p(px(16.))
                         .flex()
@@ -390,31 +391,70 @@ pub fn render(app: &BackFoxApp, cx: &mut Context<BackFoxApp>) -> gpui::AnyElemen
                         .gap(px(8.))
                         .child(
                             div()
+                                .id("toggle-scan-results-section")
                                 .flex()
                                 .items_center()
                                 .justify_between()
-                                .pb(px(4.))
+                                .cursor_pointer()
+                                .rounded(px(6.))
+                                .px(px(4.))
+                                .py(px(2.))
+                                .hover(|s| s.bg(Theme::bg_hover()))
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.security_results_expanded =
+                                        !this.security_results_expanded;
+                                    cx.notify();
+                                }))
                                 .child(
                                     div()
-                                        .text_size(px(13.))
-                                        .font_weight(FontWeight::MEDIUM)
-                                        .text_color(Theme::text_primary())
-                                        .child(format!(
-                                            "Scan Results ({scanned_count}/{})",
-                                            app.repositories.len()
-                                        )),
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(8.))
+                                        .child(
+                                            div()
+                                                .text_size(px(11.5))
+                                                .text_color(Theme::text_muted())
+                                                .child(if results_expanded { "▾" } else { "▸" }),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_size(px(13.))
+                                                .font_weight(FontWeight::MEDIUM)
+                                                .text_color(Theme::text_primary())
+                                                .child(format!(
+                                                    "Scan Results ({scanned_count}/{})",
+                                                    app.repositories.len()
+                                                )),
+                                        ),
                                 )
                                 .child(
-                                    ghost_button("refresh-tools", "Re-detect").on_click(
-                                        cx.listener(|this, _, _, cx| {
-                                            this.security_tools =
-                                                this.engine.detect_security_tools();
-                                            cx.notify();
-                                        }),
-                                    ),
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(8.))
+                                        .child(
+                                            ghost_button("refresh-tools", "Re-detect").on_click(
+                                                cx.listener(|this, _, _, cx| {
+                                                    cx.stop_propagation();
+                                                    this.security_tools =
+                                                        this.engine.detect_security_tools();
+                                                    cx.notify();
+                                                }),
+                                            ),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_size(px(11.))
+                                                .text_color(Theme::text_muted())
+                                                .child(if results_expanded {
+                                                    "Collapse"
+                                                } else {
+                                                    "Expand"
+                                                }),
+                                        ),
                                 ),
                         )
-                        .when(app.repositories.is_empty(), |d| {
+                        .when(results_expanded && app.repositories.is_empty(), |d| {
                             d.child(
                                 div()
                                     .py(px(18.))
@@ -423,7 +463,8 @@ pub fn render(app: &BackFoxApp, cx: &mut Context<BackFoxApp>) -> gpui::AnyElemen
                                     .child("No repositories tracked yet."),
                             )
                         })
-                        .children(app.repositories.iter().map(|repo| {
+                        .when(results_expanded, |d| {
+                            d.children(app.repositories.iter().map(|repo| {
                             let repo_id = repo.id;
                             let report = repo.last_security_report.as_ref();
                             let (verdict, fg, bg, meta_line, details) = match report {
@@ -547,8 +588,9 @@ pub fn render(app: &BackFoxApp, cx: &mut Context<BackFoxApp>) -> gpui::AnyElemen
                                             })),
                                     )
                                 })
-                        })),
-                )
+                            }))
+                        })
+                })
                 // Collapsible Findings section grouped by project, sorted by severity within each
                 .child({
                     let expanded = app.security_findings_expanded;

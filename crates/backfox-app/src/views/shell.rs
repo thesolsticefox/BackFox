@@ -277,7 +277,7 @@ impl BackFoxApp {
                                 div()
                                     .text_size(px(10.5))
                                     .text_color(Theme::text_muted())
-                                    .child("v0.1"),
+                                    .child(concat!("v", env!("CARGO_PKG_VERSION"))),
                             ),
                     )
                     // Search input

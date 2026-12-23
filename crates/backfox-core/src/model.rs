@@ -325,6 +325,8 @@ pub struct Repository {
     pub schedule_override: Option<ScheduleInterval>,
     pub status: BackupStatus,
     pub last_backup_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub last_gitlab_backup_at: Option<DateTime<Utc>>,
     pub last_verified_at: Option<DateTime<Utc>>,
     pub last_local_backup_at: Option<DateTime<Utc>>,
     pub last_security_scan_at: Option<DateTime<Utc>>,
@@ -362,6 +364,7 @@ impl Repository {
             schedule_override: None,
             status: BackupStatus::Pending,
             last_backup_at: None,
+            last_gitlab_backup_at: None,
             last_verified_at: None,
             last_local_backup_at: None,
             last_security_scan_at: None,
@@ -371,6 +374,23 @@ impl Repository {
             last_local_summary: None,
             last_security_report: None,
         }
+    }
+
+    /// Timestamp of the last completed GitLab mirror backup for this repository.
+    /// Falls back to `last_backup_at` only when `gitlab_project_path` is already recorded
+    /// (preserving compatibility with state files written before `last_gitlab_backup_at`).
+    pub fn gitlab_mirror_timestamp(&self) -> Option<DateTime<Utc>> {
+        self.last_gitlab_backup_at.or_else(|| {
+            if self.gitlab_project_path.is_some() {
+                self.last_backup_at
+            } else {
+                None
+            }
+        })
+    }
+
+    pub fn is_mirrored_to_gitlab(&self) -> bool {
+        self.gitlab_mirror_timestamp().is_some()
     }
 
     pub fn push_event(&mut self, event: TimelineEvent) {

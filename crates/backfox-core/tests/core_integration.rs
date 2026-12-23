@@ -629,4 +629,14 @@ fn scheduler_and_config_persistence_and_credentials_work() {
     };
     assert!(due_repositories(&[r1, r2], &disabled_cfg, now).is_empty());
     assert!(next_wake_time(&[], &disabled_cfg, now).is_none());
+
+    // Local-only backup must NOT falsely mark a repository as mirrored to GitLab
+    let mut local_only = Repository::new("local-only".into(), tmp.path().join("lo"), None);
+    local_only.last_local_backup_at = Some(now);
+    local_only.last_backup_at = Some(now);
+    assert!(!local_only.is_mirrored_to_gitlab());
+    assert!(local_only.gitlab_mirror_timestamp().is_none());
+
+    // Outbound security checks default to enabled
+    assert!(SecurityConfig::default().allow_network_queries);
 }

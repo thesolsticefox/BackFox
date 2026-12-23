@@ -71,6 +71,7 @@ pub struct BackFoxApp {
     pub discovering: bool,
     pub discovery_status: Option<String>,
     pub queued_jobs: usize,
+    pub security_results_expanded: bool,
     pub security_findings_expanded: bool,
     pub collapsed_finding_repos: HashSet<RepoId>,
     pub toast: Option<ToastMessage>,
@@ -215,6 +216,7 @@ impl BackFoxApp {
             discovering: false,
             discovery_status: None,
             queued_jobs: 0,
+            security_results_expanded: true,
             security_findings_expanded: true,
             collapsed_finding_repos: HashSet::new(),
             toast: None,
@@ -876,6 +878,47 @@ impl BackFoxApp {
         self.show_toast(ToastKind::Success, "Local backup destination updated", cx);
     }
 
+    pub fn open_local_backup_folder(&mut self, cx: &mut Context<Self>) {
+        let raw = self.local_dest_field.read(cx).value().trim().to_string();
+        let target = if raw.is_empty() {
+            self.config.local_backup.destination_root.clone()
+        } else {
+            expand_tilde(&raw)
+        };
+        self.open_folder(&target, true, cx);
+    }
+
+    pub fn open_folder(
+        &mut self,
+        path: &std::path::Path,
+        create_if_missing: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if !path.exists() {
+            if create_if_missing {
+                if let Err(err) = std::fs::create_dir_all(path) {
+                    self.show_toast(
+                        ToastKind::Error,
+                        format!("Could not create folder {}: {err}", path.display()),
+                        cx,
+                    );
+                    return;
+                }
+            } else {
+                self.show_toast(
+                    ToastKind::Error,
+                    format!("Path does not exist: {}", path.display()),
+                    cx,
+                );
+                return;
+            }
+        }
+
+        if let Err(err) = open_in_file_manager(path) {
+            self.show_toast(ToastKind::Error, err, cx);
+        }
+    }
+
     pub fn add_exclude_pattern(&mut self, cx: &mut Context<Self>) {
         let pat = self
             .exclude_pattern_field
@@ -981,6 +1024,36 @@ impl BackFoxApp {
         self.sync_from_engine();
         cx.notify();
     }
+}
+
+fn open_in_file_manager(path: &std::path::Path) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("open");
+        c.arg(path);
+        c
+    };
+
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("explorer");
+        c.arg(path);
+        c
+    };
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut cmd = {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(path);
+        c
+    };
+
+    cmd.stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Failed to open {}: {e}", path.display()))
 }
 
 fn expand_tilde(input: &str) -> PathBuf {

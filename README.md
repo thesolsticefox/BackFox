@@ -34,7 +34,7 @@
 
 - **Optional, Privacy-First Security Scanning**
   - Modular integrations with **[Trivy](https://trivy.dev)** (dependency CVEs & secrets), **[ScanRepo](https://scanrepo.dev)** (malware, credential-stealer & supply-chain checks for public GitHub/Bitbucket repos), and a built-in 100% offline **Local Heuristics** scanner.
-  - **Zero source uploads:** local repository files never leave your machine. Outbound network lookups (Trivy vulnerability DB updates & private `--no-publish` ScanRepo checks) are disabled by default and require explicit user consent.
+  - **Zero source uploads:** local repository files never leave your machine. Outbound network lookups (Trivy vulnerability DB updates & private `--no-publish` ScanRepo checks) are enabled by default and can be toggled off at any time for fully offline mode.
   - Partial scan preservation: if one scanner is rate-limited or unavailable, completed scanners' findings and metrics are preserved.
 
 - **Automation, Pacing & Reliability**
@@ -45,6 +45,14 @@
 
 - **Native Dark Glass UI**
   - Hardware-accelerated GPUI interface with subtle frosted translucency, minimal visual clutter, keyboard-friendly inputs, and low idle CPU/memory usage.
+
+---
+
+## Why GitLab instead of other alternatives?
+
+Because fox. 
+
+*(GitLab's mascot is actually a tanuki but we can look the other way)*
 
 ---
 

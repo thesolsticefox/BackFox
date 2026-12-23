@@ -916,9 +916,6 @@ impl BackupEngine {
             }
         };
 
-        repo.gitlab_project_id = Some(project.id);
-        repo.gitlab_project_path = Some(project.path_with_namespace.clone());
-
         let source_auth = self.source_auth();
         let outcome = self.git_engine.backup_to_remote(
             repo,
@@ -934,6 +931,11 @@ impl BackupEngine {
             },
         )?;
 
+        let now = Utc::now();
+        repo.gitlab_project_id = Some(project.id);
+        repo.gitlab_project_path = Some(project.path_with_namespace.clone());
+        repo.last_gitlab_backup_at = Some(now);
+
         let (mirror_branch, mirror_head) = self.git_engine.mirror_head_info(&outcome.mirror_path);
         if repo.default_branch.is_none() {
             repo.default_branch = mirror_branch;
@@ -941,7 +943,7 @@ impl BackupEngine {
         if mirror_head.is_some() {
             repo.head_commit = mirror_head;
         }
-        repo.last_backup_at = Some(Utc::now());
+        repo.last_backup_at = Some(now);
         repo.branch_count = outcome.branches_mirrored;
         repo.tag_count = outcome.tags_mirrored;
         repo.repo_size_bytes = outcome.mirror_size_bytes.max(repo.repo_size_bytes);
