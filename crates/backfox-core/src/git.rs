@@ -260,6 +260,8 @@ impl GitMirrorEngine {
             .filter(|r| r.starts_with("refs/tags/"))
             .count();
 
+        let target_url = normalize_git_endpoint(target_url);
+        let target_url = target_url.as_str();
         let auth = build_http_auth_env(target_url, gitlab_token);
 
         // Pre-check remote refs via `git ls-remote`: if every branch & tag SHA matches exactly
@@ -389,6 +391,8 @@ impl GitMirrorEngine {
         target_url: &str,
         gitlab_token: Option<&str>,
     ) -> Result<VerificationResult> {
+        let target_url = normalize_git_endpoint(target_url);
+        let target_url = target_url.as_str();
         let local_refs = collect_local_refs(local_repo)?;
         let auth = build_http_auth_env(target_url, gitlab_token);
         let remote_output = run_git(
@@ -424,9 +428,36 @@ impl GitMirrorEngine {
     }
 }
 
+/// Convert an absolute filesystem path (including Windows `\\?\C:\...` verbatim paths)
+/// into a `file://` URL so Git never misinterprets drive letters or UNC prefixes as SSH hosts.
+fn local_path_to_git_url(path: &Path) -> String {
+    let raw = path.to_string_lossy();
+    let cleaned = if let Some(stripped) = raw.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{stripped}")
+    } else if let Some(stripped) = raw.strip_prefix(r"\\?\") {
+        stripped.to_string()
+    } else {
+        raw.into_owned()
+    };
+    url::Url::from_file_path(&cleaned)
+        .map(|u| u.to_string())
+        .unwrap_or(cleaned)
+}
+
+fn normalize_git_endpoint(endpoint: &str) -> String {
+    if endpoint.contains("://") {
+        return endpoint.to_string();
+    }
+    let path = Path::new(endpoint);
+    if path.is_absolute() || endpoint.starts_with(r"\\?\") {
+        return local_path_to_git_url(path);
+    }
+    endpoint.to_string()
+}
+
 fn resolve_backup_source(repo: &Repository) -> Result<String> {
     if !repo.local_path.as_os_str().is_empty() && repo.local_path.exists() {
-        return Ok(repo.local_path.to_string_lossy().to_string());
+        return Ok(local_path_to_git_url(&repo.local_path));
     }
     if let Some(remote) = repo.source_remote_url.as_deref()
         && !remote.trim().is_empty()
