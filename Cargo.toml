@@ -1,0 +1,44 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/backfox-core",
+    "crates/backfox-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Lightweight, cross-platform Git repository backup utility built with Rust and GPUI"
+
+[workspace.dependencies]
+base64 = "0.22"
+blake3 = "1.8"
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "7"
+flate2 = "1"
+futures = "0.3"
+globset = "0.4"
+gpui = "0.3.0"
+gpui_platform = { version = "0.3.0", features = ["runtime_shaders", "font-kit", "wayland", "x11"] }
+ignore = "0.4"
+keyring = "3.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+smol = "2"
+tar = { version = "0.4", default-features = false }
+thiserror = "2"
+toml = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ureq = { version = "3", features = ["json"] }
+url = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+walkdir = "2"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+opt-level = 3

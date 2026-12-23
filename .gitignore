@@ -1,0 +1,27 @@
+# Rust / Cargo build outputs
+/target/
+**/*.rs.bk
+
+# Packaged release artifacts
+/dist/
+*.app/
+*.dmg
+*.AppImage
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Local screenshots, logs, and scratch files
+*.log
+Screenshot*.png
+
+# Secrets / local env overrides
+.env
+.env.*

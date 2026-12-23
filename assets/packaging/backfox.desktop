@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=BackFox
+GenericName=Git Repository Backup
+Comment=Lightweight Git repository backup utility with GitLab mirroring, local archives, and security scanning
+Exec=backfox
+Icon=backfox
+Terminal=false
+Categories=Development;RevisionControl;Utility;
+StartupWMClass=backfox
+Keywords=git;gitlab;github;backup;mirror;security;

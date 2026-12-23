@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#191922"/>
+      <stop offset="100%" stop-color="#0b0b0f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="52%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fox" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="55%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="40%" stop-color="#f97316" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+  <!-- macOS Big Sur / Sequoia proportioned squircle with standard safe margin -->
+  <rect x="88" y="88" width="848" height="848" rx="192" ry="192" fill="url(#bg)"/>
+  <rect x="88" y="88" width="848" height="848" rx="192" ry="192" fill="url(#glow)"/>
+  <rect x="94" y="94" width="836" height="836" rx="186" ry="186" fill="none" stroke="url(#rim)" stroke-width="12"/>
+  <!-- Centered geometric BackFox emblem (scaled from 24x24 viewBox) -->
+  <g transform="translate(212, 212) scale(25)">
+    <path fill="url(#fox)" fill-rule="evenodd" clip-rule="evenodd"
+      d="M3.5 3.2L8.6 7.4C9.6 7.1 10.8 6.9 12 6.9C13.2 6.9 14.4 7.1 15.4 7.4L20.5 3.2C20.9 2.9 21.5 3.2 21.4 3.7L20.1 11.4C20.8 12.6 21 13.9 20.5 15.1C19.6 17.3 16.4 19.6 12.6 21.1C12.2 21.3 11.8 21.3 11.4 21.1C7.6 19.6 4.4 17.3 3.5 15.1C3 13.9 3.2 12.6 3.9 11.4L2.6 3.7C2.5 3.2 3.1 2.9 3.5 3.2ZM8.8 13.2C9.5 13.2 10 12.7 10 12C10 11.3 9.5 10.8 8.8 10.8C8.1 10.8 7.6 11.3 7.6 12C7.6 12.7 8.1 13.2 8.8 13.2ZM15.2 13.2C15.9 13.2 16.4 12.7 16.4 12C16.4 11.3 15.9 10.8 15.2 10.8C14.5 10.8 14 11.3 14 12C14 12.7 14.5 13.2 15.2 13.2ZM12 18.2L13.7 16.2H10.3L12 18.2Z"/>
+  </g>
+</svg>
